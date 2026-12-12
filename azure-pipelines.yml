@@ -62,6 +62,8 @@ stages:
     displayName: 'deploy-dev'
     dependsOn: build
     condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    variables:
+      - group: dev-secrets
     jobs:
       - deployment: deploy_app
         displayName: 'Deploy application to dev'
@@ -92,3 +94,5 @@ stages:
                     appType: 'webAppLinux'
                     appName: '$(webAppName)'
                     package: '$(Pipeline.Workspace)/app'
+                    appSettings: >-
+                      -ConnectionStrings__Whiyes5o "$(DbConnectionString)"
