@@ -8,12 +8,12 @@
     aby ho recenzent videl bez otvárania logov.
 
 .EXAMPLE
-    ./scripts/Show-WhatIf.ps1 -ParametersFile infra/main.dev.bicepparam -Location swedencentral
+    ./scripts/Show-WhatIf.ps1 -ParametersFile infra/main.dev.bicepparam -Location polandcentral
 #>
 [CmdletBinding()]
 param(
     [string]$ParametersFile = 'infra/main.dev.bicepparam',
-    [string]$Location = 'swedencentral'
+    [string]$Location = 'polandcentral'
 )
 
 $output = az deployment sub what-if `

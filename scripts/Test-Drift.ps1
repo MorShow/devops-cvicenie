@@ -32,7 +32,7 @@
 [CmdletBinding()]
 param(
     [string]$ParametersFile = 'infra/main.dev.bicepparam',
-    [string]$Location = 'swedencentral',
+    [string]$Location = 'polandcentral',
     [string]$Reconcile = 'False',
     [string[]]$IgnorePath = @('properties.siteConfig.*'),
     [string]$WhatIfFile
