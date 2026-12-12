@@ -8,45 +8,87 @@ pool:
 
 variables:
   buildConfiguration: 'Release'
+  azureServiceConnection: 'azure-resource-manager-connection'
 
-steps:
-  - checkout: self
+stages:
+  - stage: build
+    displayName: 'Build'
+    jobs:
+      - job: build_app
+        displayName: 'Build, test and publish artifacts'
+        steps:
+          - checkout: self
 
-  - task: UseDotNet@2
-    displayName: 'Install .NET 10 SDK'
-    inputs:
-      packageType: 'sdk'
-      version: '10.x'
+          - task: UseDotNet@2
+            displayName: 'Install .NET 10 SDK'
+            inputs:
+              packageType: 'sdk'
+              version: '10.x'
 
-  - script: dotnet restore MyBlazorApp.sln
-    displayName: 'Restore dependencies'
+          - script: dotnet restore MyBlazorApp.sln
+            displayName: 'Restore dependencies'
 
-  - script: dotnet build MyBlazorApp.sln --configuration $(buildConfiguration) --no-restore
-    displayName: 'Build application and tests'
+          - script: dotnet build MyBlazorApp.sln --configuration $(buildConfiguration) --no-restore
+            displayName: 'Build application and tests'
 
-  - script: dotnet test MyBlazorApp.sln --configuration $(buildConfiguration) --no-build
-    displayName: 'Run tests'
+          - script: dotnet test MyBlazorApp.sln --configuration $(buildConfiguration) --no-build
+            displayName: 'Run tests'
 
-  - script: dotnet publish MyBlazorApp.csproj --configuration $(buildConfiguration) --no-build --output "$(Build.ArtifactStagingDirectory)/app"
-    displayName: 'Publish application'
+          - script: dotnet publish MyBlazorApp.csproj --configuration $(buildConfiguration) --no-build --output "$(Build.ArtifactStagingDirectory)/app"
+            displayName: 'Publish application'
 
-  - task: PublishPipelineArtifact@1
-    displayName: 'Upload app artifact'
-    inputs:
-      targetPath: '$(Build.ArtifactStagingDirectory)/app'
-      artifact: 'app'
-      publishLocation: 'pipeline'
+          - task: PublishPipelineArtifact@1
+            displayName: 'Upload app artifact'
+            inputs:
+              targetPath: '$(Build.ArtifactStagingDirectory)/app'
+              artifact: 'app'
+              publishLocation: 'pipeline'
 
-  - task: PublishPipelineArtifact@1
-    displayName: 'Upload infra artifact'
-    inputs:
-      targetPath: '$(Build.SourcesDirectory)/infra'
-      artifact: 'infra'
-      publishLocation: 'pipeline'
+          - task: PublishPipelineArtifact@1
+            displayName: 'Upload infra artifact'
+            inputs:
+              targetPath: '$(Build.SourcesDirectory)/infra'
+              artifact: 'infra'
+              publishLocation: 'pipeline'
 
-  - task: PublishPipelineArtifact@1
-    displayName: 'Upload scripts artifact'
-    inputs:
-      targetPath: '$(Build.SourcesDirectory)/scripts'
-      artifact: 'scripts'
-      publishLocation: 'pipeline'
+          - task: PublishPipelineArtifact@1
+            displayName: 'Upload scripts artifact'
+            inputs:
+              targetPath: '$(Build.SourcesDirectory)/scripts'
+              artifact: 'scripts'
+              publishLocation: 'pipeline'
+
+  - stage: deploy_dev
+    displayName: 'deploy-dev'
+    dependsOn: build
+    condition: and(succeeded(), eq(variables['Build.SourceBranch'], 'refs/heads/main'))
+    jobs:
+      - deployment: deploy_app
+        displayName: 'Deploy application to dev'
+        environment: 'dev'
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - checkout: none
+
+                - download: current
+                  displayName: 'Download app, infra and scripts artifacts'
+
+                - task: AzureCLI@2
+                  displayName: 'Deploy infrastructure'
+                  inputs:
+                    azureSubscription: '$(azureServiceConnection)'
+                    scriptType: 'pscore'
+                    scriptLocation: 'scriptPath'
+                    scriptPath: '$(Pipeline.Workspace)/scripts/Deploy-Infra.ps1'
+                    arguments: '-ParametersFile "$(Pipeline.Workspace)/infra/main.dev.bicepparam"'
+                    workingDirectory: '$(Pipeline.Workspace)'
+
+                - task: AzureWebApp@1
+                  displayName: 'Deploy application'
+                  inputs:
+                    azureSubscription: '$(azureServiceConnection)'
+                    appType: 'webAppLinux'
+                    appName: '$(webAppName)'
+                    package: '$(Pipeline.Workspace)/app'
