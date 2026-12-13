@@ -6,7 +6,6 @@ pool:
 variables:
   buildConfiguration: 'Release'
   azureServiceConnection: 'azure-resource-manager-connection'
-  # Avoid conflicting module paths when the Windows agent is started from PowerShell 7.
   AZP_AGENT_CLEANUP_PSMODULES_IN_POWERSHELL: 'true'
 
 steps:

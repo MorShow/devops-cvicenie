@@ -4,11 +4,12 @@ trigger:
       - main
 
 pool:
-  vmImage: 'ubuntu-latest'
+  name: 'Default'
 
 variables:
   buildConfiguration: 'Release'
   azureServiceConnection: 'azure-resource-manager-connection'
+  AZP_AGENT_CLEANUP_PSMODULES_IN_POWERSHELL: 'true'
 
 stages:
   - stage: build
