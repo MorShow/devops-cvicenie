@@ -1,0 +1,36 @@
+trigger: none
+
+pool:
+  name: 'devops-cvicenie-agent'
+
+variables:
+  buildConfiguration: 'Release'
+  azureServiceConnection: 'azure-resource-manager-connection'
+
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: 'Install .NET 10 SDK'
+    inputs:
+      packageType: 'sdk'
+      version: '10.x'
+
+  - script: dotnet restore MyBlazorApp.sln
+    displayName: 'Restore dependencies'
+
+  - script: dotnet build MyBlazorApp.sln --configuration $(buildConfiguration) --no-restore
+    displayName: 'Build application and tests'
+
+  - script: dotnet test MyBlazorApp.sln --configuration $(buildConfiguration) --no-build
+    displayName: 'Run tests'
+
+  - task: AzureCLI@2
+    displayName: 'Preview infrastructure changes (what-if)'
+    inputs:
+      azureSubscription: '$(azureServiceConnection)'
+      scriptType: 'pscore'
+      scriptLocation: 'scriptPath'
+      scriptPath: '$(Build.SourcesDirectory)/scripts/Show-WhatIf.ps1'
+      arguments: '-ParametersFile "$(Build.SourcesDirectory)/infra/main.dev.bicepparam"'
+      workingDirectory: '$(Build.SourcesDirectory)'
